@@ -17,6 +17,7 @@ class AnimalGame:
         - Instantiates 2 node objects that refer to 'tangerine' and 'amethyst', respectively.
          - Instantiates all the pieces used in a game(14 pieces in total).
         """
+
         pass
 
     def make_move(self, move_from, move_to):
