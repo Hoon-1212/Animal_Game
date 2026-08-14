@@ -1,6 +1,6 @@
 # Author: Hoon Lee
 # GitHub username: Hoon-1212
-# Date: 08/14/2026(KST)
+# Date: 08/15/2026(KST)
 # Description: Writes a modified Chess game named 'Animal game'.
 #              Each piece has its individual movement logics.
 
