@@ -39,7 +39,7 @@ class AnimalGame:
         wallaby_t2 = Wallaby('tangerine')
         axolotl_t1 = Axolotl('tangerine')
         axolotl_t2 = Axolotl('tangerine')
-        pika_t = Pika('tangerine')
+        pika_t = Pika('tangerine') # instantiates tangerine pieces.
 
         marmoset_a1 = Marmoset('amethyst')
         marmoset_a2 = Marmoset('amethyst')
@@ -47,7 +47,7 @@ class AnimalGame:
         wallaby_a2 = Wallaby('amethyst')
         axolotl_a1 = Axolotl('amethyst')
         axolotl_a2 = Axolotl('amethyst')
-        pika_a = Pika('amethyst')
+        pika_a = Pika('amethyst') # instantiates amethyst pieces.
 
         self._board = {
             'a1' : marmoset_t1,
@@ -65,6 +65,28 @@ class AnimalGame:
             'f7' : wallaby_a2,
             'g7' : marmoset_a2
         }
+        # initializes piece board
+
+        self._coordinate = {
+            'a1': (1,1),
+            'b1': (2,1),
+            'c1': (3,1),
+            'd1': (4,1),
+            'e1': (5,1),
+            'f1': (6,1),
+            'g1': (7,1),
+            'a7': (1,7),
+            'b7': (2,7),
+            'c7': (3,7),
+            'd7': (4,7),
+            'e7': (5,7),
+            'f7': (6,7),
+            'g7': (7,7)
+        }
+        # initializes piece coordinates
+
+        self._list_col = ['a', 'b', 'c', 'd', 'e','f', 'g'] # initializes column list
+        self._list_row = ['1', '2', '3', '4', '5', '6', '7'] # initializes row list
 
 
     def make_move(self, move_from, move_to):
@@ -89,8 +111,12 @@ class AnimalGame:
             # checks if the input is not valid(not string).
             return False
 
-        if move_from not in self._board or move_to not in self._board:
-            # checks if either of the parameters is not on the board
+        if move_from not in self._board:
+            # checks if the starting position is empty.
+            return False
+
+        if len(move_to) != 2 or move_to[0] not in self._list_col or move_to[1] not in self._list_row:
+            # checks if the destination is inside the board.
             return False
 
         if self._game_state != 'UNFINISHED':
@@ -109,19 +135,19 @@ class AnimalGame:
             # checks if the destination piece's color is same as the moving piece.
             return False
 
-        if not self._board[move_from].is_possible_move(move_from, move_to, self._board):
+        if not self._board[move_from].is_possible_move(move_from, move_to, self._board, self._coordinate):
             # checks if the move is valid.
             return False
 
         if isinstance(self._board[move_to], Pika):
             self._game_state = f"{self._turn.get_turn().upper()}_WON" # changes the 'game state' to halt the game.
-            self._board[move_to] = self._board[move_from] # places the moving piece to the destination.
-            del self._board[move_from] # empties the starting position of the moving piece(or the chosen piece).
+            self.set_board(move_from, move_to) # updates piece board
+            self.set_coordinate(move_from, move_to) # updates piece coordinate
             print(f"Game Over: {self._turn.get_turn} is the winner") # announces who won the game.
             return
 
-        self._board[move_to] = self._board[move_from] # places the moving piece to the destination.
-        del self._board[move_from] # empties the starting position of the moving piece(or the chosen piece).
+        self.set_board(move_from, move_to) # updates piece board
+        self.set_coordinate(move_from, move_to) # updates piece coordinate
 
         self._turn = self._turn.next # changes current turn object's pointer to its next Node object.
         return True
@@ -131,7 +157,45 @@ class AnimalGame:
         Purpose
         - Returns game_state(e.g. 'UNFINISHED', 'TANGERINE_WON', 'AMETHYST_WON')
         """
+
         return self._game_state
+
+    def set_board(self, move_from, move_to):
+        """
+        Purpose
+        - Updates piece board.
+        """
+
+        self._board[move_to] = self._board[move_from]  # places the moving piece to the destination.
+        del self._board[move_from]  # empties the starting position of the moving piece(or the chosen piece).
+
+
+    def set_coordinate(self, move_from, move_to):
+        """
+        Purpose
+        - Updates piece coordinates.
+        """
+
+        diff_x, diff_y = self._board[move_to].coordinate_difference(move_from, move_to)
+        # tuple unpacking from return value of the method 'coordinate_difference'
+
+        if abs(diff_x) == abs(diff_y): # diagonal case
+            x, y = self._coordinate[move_from] # tuple unpacking
+            new_coordinate = (x + diff_x, y + diff_y) # creates new coordinate
+            self._coordinate[move_to] = new_coordinate # creates new key-value pair in the data member
+            del self._coordinate[move_from] # empties the starting position coordinate
+
+        if diff_x == 0: # orthogonal case
+            x, y = self._coordinate[move_from] # tuple unpacking
+            new_coordinate = (x, y + diff_y) # creates new coordinate
+            self._coordinate[move_to] = new_coordinate # creates new key-value pair in the data member
+            del self._coordinate[move_from] # empties the starting position coordinate
+
+        if diff_y == 0: # orthogonal case
+            x, y = self._coordinate[move_from] # tuple unpacking
+            new_coordinate = (x + diff_x, y) # creates new coordinate
+            self._coordinate[move_to] = new_coordinate # creates new key-value pair in the data member
+            del self._coordinate[move_from] # empties the starting position coordinate
 
 
 class Node:
@@ -181,19 +245,25 @@ class Piece:
         """
         self._color = color
 
-    def is_possible_move(self, move_from, move_to, board):
+    def coordinate_difference(self, move_from, move_to):
         """
         Purpose
-        - Decides whether the move is valid or not.
+        - Calculates the difference between two coordinates.
 
         Parameters
         - move_from: The starting position of the piece to be moved.
         - move_to: The position that the piece will be placed.
-        - board: Provides references to the positions.
         """
 
+        diff_x = ord(move_to[0]) - ord(move_from[0])
+        # difference between x coordinates of the starting position and the destination
+        diff_y = int(move_to[1]) - int(move_from[1])
+        # difference between y coordinates of the starting position and the destination
 
-    def path_check(self, move_from, move_to, board):
+        return diff_x, diff_y
+
+
+    def path_check(self, move_from, move_to, board, coordinate, iteration):
         """
         Purpose
         - Checks if there is any piece blocking the path.
@@ -203,6 +273,40 @@ class Piece:
         - move_to: The position that the piece will be placed.
         - board: Provides references to the positions.
         """
+
+        coord_1 = coordinate[move_from]
+        coord_2 = coordinate[move_to]
+
+        a, b = coord_1 # tuple unpacking
+        c, d = coord_2 # tuple unpacking
+
+        if a > c and b > d: # to the left, to the bottom
+            for sq in range(iteration): # iterates 'iteration' times
+                new_coord = (a - 1, b - 1) # traverses through squares in the direction
+                if new_coord in coordinate: # finds an obstacle
+                    return False
+            return True
+
+        if a > c and b < d: # to the left, to the top
+            for sq in range(iteration): # iterates 'iteration' times
+                new_coord = (a - 1, b + 1) # traverses through squares in the direction
+                if new_coord in coordinate: # finds an obstacle
+                    return False
+            return True
+
+        if a < c and b > d: # to the right, to the bottom
+            for sq in range(iteration): # iterates 'iteration' times
+                new_coord = (a + 1, b - 1) # traverses through squares in the direction
+                if new_coord in coordinate: # finds an obstacle
+                    return False
+            return True
+
+        if a < c and b < d: # to the right, to the top
+            for sq in range(iteration): # iterates 'iteration' times
+                new_coord = (a + 1, b + 1) # traverses through squares in the direction
+                if new_coord in coordinate: # finds an obstacle
+                    return False
+            return True
 
     def get_color(self):
         """
@@ -222,7 +326,7 @@ class Marmoset(Piece):
     - AnimalGame class: To create piece objects.
     """
 
-    def is_possible_move(self, move_from, move_to, board):
+    def is_possible_move(self, move_from, move_to, board, coordinate):
         """
         Purpose
         - Decides whether the move is valid or not.
@@ -233,6 +337,25 @@ class Marmoset(Piece):
         - move_to: The position that the piece will be placed.
         - board: Provides references to the positions.
         """
+
+        diff_x, diff_y = self.coordinate_difference(move_from, move_to)
+        diff_x = abs(diff_x)
+        diff_y = abs(diff_y)
+
+        if diff_x == diff_y and 1 <= diff_y <= 3: # diagonal move and correct distance(integer from 1 through 3)
+            if diff_y == 2: # when moves 2 squares
+                return self.path_check(move_from, move_to, board, coordinate, 1) # checks obstacle in its path
+
+            if diff_y == 3: # when moves 3 squares
+                return self.path_check(move_from, move_to, board, coordinate, 2) # checks obstacle in its path
+
+        if diff_x == 0 and diff_y == 1: # orthogonal move(alternative), vertical direction, and correct distance
+            return True
+
+        if diff_y == 0 and diff_x == 1: # orthogonal move(alternative), horizontal direction, and correct distance
+            return True
+
+        return False # invalid move
 
 
 class Wallaby(Piece):
@@ -245,7 +368,7 @@ class Wallaby(Piece):
     - AnimalGame class: To create piece objects.
     """
 
-    def is_possible_move(self, move_from, move_to, board):
+    def is_possible_move(self, move_from, move_to, board, coordinate):
         """
         Purpose
         - Decides whether the move is valid or not.
@@ -257,6 +380,21 @@ class Wallaby(Piece):
         - board: Provides references to the positions.
         """
 
+        diff_x, diff_y = self.coordinate_difference(move_from, move_to)
+        diff_x = abs(diff_x)
+        diff_y = abs(diff_y)
+
+        if diff_x == diff_y and diff_y == 1: # diagonal move(alternative) and correct distance
+            return True
+
+        if diff_x == 0 and diff_y == 1: # orthogonal move, vertical direction, and correct distance
+            return True
+
+        if diff_y == 0 and diff_x == 1: # orthogonal move, horizontal direction, and correct distance
+            return True
+
+        return False # invalid move
+
 
 class Axolotl(Piece):
     """
@@ -267,7 +405,7 @@ class Axolotl(Piece):
     - AnimalGame class: To create piece objects.
     """
 
-    def is_possible_move(self, move_from, move_to, board):
+    def is_possible_move(self, move_from, move_to, board, coordinate):
         """
         Purpose
         - Decides whether the move is valid or not.
@@ -277,6 +415,21 @@ class Axolotl(Piece):
         - move_to: The position that the piece will be placed.
         - board: Provides references to the positions.
         """
+
+        diff_x, diff_y = self.coordinate_difference(move_from, move_to)
+        diff_x = abs(diff_x)
+        diff_y = abs(diff_y)
+
+        if diff_x == diff_y and diff_y == 4:  # diagonal move and correct distance
+            return True
+
+        if diff_x == 0 and diff_y == 1: # orthogonal move(alternative), vertical direction, and correct distance
+            return True
+
+        if diff_y == 0 and diff_x == 1: # orthogonal move(alternative), horizontal direction, and correct distance
+            return True
+
+        return False # invalid move
 
 
 class Pika(Piece):
@@ -288,7 +441,7 @@ class Pika(Piece):
     - AnimalGame class: To create piece objects.
     """
 
-    def is_possible_move(self, move_from, move_to, board):
+    def is_possible_move(self, move_from, move_to, board, coordinate):
         """
         Purpose
         - Decides whether the move is valid or not.
@@ -298,3 +451,18 @@ class Pika(Piece):
         - move_to: The position that the piece will be placed.
         - board: Provides references to the positions.
         """
+
+        diff_x, diff_y = self.coordinate_difference(move_from, move_to)
+        diff_x = abs(diff_x)
+        diff_y = abs(diff_y)
+
+        if diff_x == diff_y and diff_y == 1: # diagonal move(alternative) and correct distance
+            return True
+
+        if diff_x == 0 and diff_y == 2: # orthogonal move, vertical direction, and correct distance
+            return True
+
+        if diff_y == 0 and diff_x == 2: # orthogonal move, horizontal direction, and correct distance
+            return True
+
+        return False # invalid move
