@@ -131,7 +131,7 @@ class AnimalGame:
             # checks if it is the starting position piece's turn to move.
             return False
 
-        if self._board[move_to].get_color() == self._turn.get_turn():
+        if move_to in self._board and self._board[move_to].get_color() == self._turn.get_turn():
             # checks if the destination piece's color is same as the moving piece.
             return False
 
@@ -139,7 +139,7 @@ class AnimalGame:
             # checks if the move is valid.
             return False
 
-        if isinstance(self._board[move_to], Pika):
+        if move_to in self._board and isinstance(self._board[move_to], Pika):
             self._game_state = f"{self._turn.get_turn().upper()}_WON" # changes the 'game state' to halt the game.
             self.set_board(move_from, move_to) # updates piece board
             self.set_coordinate(move_from, move_to) # updates piece coordinate
@@ -274,39 +274,39 @@ class Piece:
         - board: Provides references to the positions.
         """
 
-        coord_1 = coordinate[move_from]
-        coord_2 = coordinate[move_to]
-
-        a, b = coord_1 # tuple unpacking
-        c, d = coord_2 # tuple unpacking
+        a = ord(move_from[0]) - 96
+        b = int(move_from[1])
+        c = ord(move_to[0]) - 96
+        d = int(move_to[1]) # covers the case when move_to is None
 
         if a > c and b > d: # to the left, to the bottom
             for sq in range(iteration): # iterates 'iteration' times
-                new_coord = (a - 1, b - 1) # traverses through squares in the direction
-                if new_coord in coordinate: # finds an obstacle
+                new_coord = (a - (sq + 1), b - (sq + 1)) # traverses through squares in the direction
+                if new_coord in coordinate.values(): # finds an obstacle
                     return False
             return True
 
         if a > c and b < d: # to the left, to the top
             for sq in range(iteration): # iterates 'iteration' times
-                new_coord = (a - 1, b + 1) # traverses through squares in the direction
-                if new_coord in coordinate: # finds an obstacle
+                new_coord = (a - (sq + 1), b + (sq + 1)) # traverses through squares in the direction
+                if new_coord in coordinate.values(): # finds an obstacle
                     return False
             return True
 
         if a < c and b > d: # to the right, to the bottom
             for sq in range(iteration): # iterates 'iteration' times
-                new_coord = (a + 1, b - 1) # traverses through squares in the direction
-                if new_coord in coordinate: # finds an obstacle
+                new_coord = (a + (sq + 1), b - (sq + 1)) # traverses through squares in the direction
+                if new_coord in coordinate.values(): # finds an obstacle
                     return False
             return True
 
         if a < c and b < d: # to the right, to the top
             for sq in range(iteration): # iterates 'iteration' times
-                new_coord = (a + 1, b + 1) # traverses through squares in the direction
-                if new_coord in coordinate: # finds an obstacle
+                new_coord = (a + (sq + 1), b + (sq + 1)) # traverses through squares in the direction
+                if new_coord in coordinate.values(): # finds an obstacle
                     return False
             return True
+
 
     def get_color(self):
         """
@@ -343,6 +343,9 @@ class Marmoset(Piece):
         diff_y = abs(diff_y)
 
         if diff_x == diff_y and 1 <= diff_y <= 3: # diagonal move and correct distance(integer from 1 through 3)
+            if diff_y == 1:
+                return True
+
             if diff_y == 2: # when moves 2 squares
                 return self.path_check(move_from, move_to, board, coordinate, 1) # checks obstacle in its path
 
